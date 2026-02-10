@@ -1,5 +1,6 @@
 # Copyright 2024-2025 The Alibaba Wan Team Authors. All rights reserved.
 import argparse
+import io
 import logging
 import os
 import sys
@@ -254,11 +255,19 @@ def _parse_args():
 def _init_logging(rank):
     # logging
     if rank == 0:
+        stream = sys.stdout
+        # Some Windows consoles default to cp1252 and throw on non-ASCII logs.
+        if hasattr(stream, "buffer"):
+            try:
+                stream = io.TextIOWrapper(
+                    stream.buffer, encoding="utf-8", errors="replace", line_buffering=True)
+            except Exception:
+                stream = sys.stdout
         # set format
         logging.basicConfig(
             level=logging.INFO,
             format="[%(asctime)s] %(levelname)s: %(message)s",
-            handlers=[logging.StreamHandler(stream=sys.stdout)])
+            handlers=[logging.StreamHandler(stream=stream)])
     else:
         logging.basicConfig(level=logging.ERROR)
 
